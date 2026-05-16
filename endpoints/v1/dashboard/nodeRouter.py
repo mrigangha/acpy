@@ -8,27 +8,25 @@ import services.dashboard.nodeService as ns
 router = APIRouter(prefix="/nodes", tags=["nodes"])
 
 
-# ── Request schemas ──────────────────────────────────────────────────────────
+# ── Request schemas ───────────────────────────────────────────────────────────
 
 
 class NodeCreate(BaseModel):
-    workflow_id: int
+    workflow_id: str
     node_type: str
+    config: dict = {}
     position_x: int = 0
     position_y: int = 0
-    inp: Optional[list] = []
-    out: Optional[list] = []
 
 
 class NodeUpdate(BaseModel):
     node_type: Optional[str] = None
+    config: Optional[dict] = None
     position_x: Optional[int] = None
     position_y: Optional[int] = None
-    inp: Optional[list] = None
-    out: Optional[list] = None
 
 
-# ── Endpoints ────────────────────────────────────────────────────────────────
+# ── Endpoints ─────────────────────────────────────────────────────────────────
 
 
 @router.post("/", status_code=201)
@@ -37,10 +35,9 @@ def create_node(body: NodeCreate):
     node = ns.create_node(
         workflow_id=body.workflow_id,
         node_type=body.node_type,
+        config=body.config,
         position_x=body.position_x,
         position_y=body.position_y,
-        inp=body.inp,
-        out=body.out,
     )
     if node is None:
         raise HTTPException(status_code=404, detail="Workflow not found")
@@ -48,7 +45,7 @@ def create_node(body: NodeCreate):
 
 
 @router.get("/{node_id}")
-def get_node(node_id: int):
+def get_node(node_id: str):
     """Fetch a single node by ID."""
     node = ns.get_node(node_id)
     if node is None:
@@ -57,21 +54,20 @@ def get_node(node_id: int):
 
 
 @router.get("/workflow/{workflow_id}")
-def get_nodes_by_workflow(workflow_id: int):
+def get_nodes_by_workflow(workflow_id: str):
     """Return all nodes belonging to a workflow."""
     return ns.get_nodes_by_workflow(workflow_id)
 
 
 @router.patch("/{node_id}")
-def update_node(node_id: int, body: NodeUpdate):
+def update_node(node_id: str, body: NodeUpdate):
     """Partially update a node's fields."""
     node = ns.update_node(
         node_id=node_id,
         node_type=body.node_type,
+        config=body.config,
         position_x=body.position_x,
         position_y=body.position_y,
-        inp=body.inp,
-        out=body.out,
     )
     if node is None:
         raise HTTPException(status_code=404, detail="Node not found")
@@ -79,9 +75,8 @@ def update_node(node_id: int, body: NodeUpdate):
 
 
 @router.delete("/{node_id}")
-def delete_node(node_id: int):
+def delete_node(node_id: str):
     """Delete a node and all its connected edges."""
-    deleted = ns.delete_node(node_id)
-    if not deleted:
+    if not ns.delete_node(node_id):
         raise HTTPException(status_code=404, detail="Node not found")
     return {"deleted": True}
